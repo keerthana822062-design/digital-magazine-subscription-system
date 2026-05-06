@@ -1,0 +1,133 @@
+<?php
+// ============================================
+//  MAIN ROUTER
+//  File: index.php
+// ============================================
+require_once __DIR__ . '/includes/config.php';
+require_once __DIR__ . '/includes/auth.php';
+
+$page = sanitize($_GET['page'] ?? 'home');
+$allowed = ['home','login','register','magazines','magazine','plans','dashboard','admin','contact','subscribe'];
+if (!in_array($page, $allowed)) $page = 'home';
+
+// Route guards
+if ($page === 'dashboard' && !isLoggedIn()) { redirect(SITE_URL . '/index.php?page=login'); }
+if ($page === 'admin' && !isAdmin())        { redirect(SITE_URL . '/index.php?page=home'); }
+
+$flash = getFlash();
+$db    = getDB();
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><?= SITE_NAME ?> — Digital Magazine Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-<?= $page ?>">
+
+<!-- ══ NAVBAR ══════════════════════════════════ -->
+<nav class="navbar" id="navbar">
+  <div class="nav-inner">
+    <a href="index.php" class="nav-brand">
+      <span class="brand-icon"><i class="fa-solid fa-book-open-reader"></i></span>
+      <span class="brand-name">Mag<em>Vault</em></span>
+    </a>
+    <button class="nav-toggle" id="navToggle"><i class="fa-solid fa-bars"></i></button>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="index.php?page=home" class="<?= $page==='home'?'active':'' ?>">Home</a></li>
+      <li><a href="index.php?page=magazines" class="<?= $page==='magazines'?'active':'' ?>">Magazines</a></li>
+      <li><a href="index.php?page=plans" class="<?= $page==='plans'?'active':'' ?>">Plans</a></li>
+      <li><a href="index.php?page=contact" class="<?= $page==='contact'?'active':'' ?>">Contact</a></li>
+      <?php if (isLoggedIn()): ?>
+        <li><a href="index.php?page=dashboard" class="<?= $page==='dashboard'?'active':'' ?>">My Library</a></li>
+        <?php if (isAdmin()): ?><li><a href="index.php?page=admin" class="<?= $page==='admin'?'active':'' ?>">Admin</a></li><?php endif; ?>
+        <li><a href="includes/auth.php?action=logout" class="btn-nav-outline">Logout</a></li>
+      <?php else: ?>
+        <li><a href="index.php?page=login" class="<?= $page==='login'?'active':'' ?>">Login</a></li>
+        <li><a href="index.php?page=register" class="btn-nav-cta">Get Started</a></li>
+      <?php endif; ?>
+    </ul>
+  </div>
+</nav>
+
+<!-- ══ FLASH MESSAGE ════════════════════════════ -->
+<?php if ($flash): ?>
+<div class="flash flash-<?= $flash['type'] ?>" id="flash">
+  <i class="fa-solid <?= $flash['type']==='success'?'fa-circle-check':($flash['type']==='error'?'fa-circle-xmark':'fa-circle-info') ?>"></i>
+  <span><?= $flash['msg'] ?></span>
+  <button onclick="this.parentElement.remove()" class="flash-close"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<?php endif; ?>
+
+<!-- ══ PAGE CONTENT ══════════════════════════════ -->
+<main class="main-content">
+<?php
+switch($page) {
+    case 'home':       include 'php/home.php'; break;
+    case 'login':      include 'php/login.php'; break;
+    case 'register':   include 'php/register.php'; break;
+    case 'magazines':  include 'php/magazines.php'; break;
+    case 'magazine':   include 'php/magazine_detail.php'; break;
+    case 'plans':      include 'php/plans.php'; break;
+    case 'dashboard':  include 'php/dashboard.php'; break;
+    case 'admin':      include 'php/admin.php'; break;
+    case 'contact':    include 'php/contact.php'; break;
+}
+?>
+</main>
+
+<!-- ══ FOOTER ═══════════════════════════════════ -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <div class="nav-brand">
+        <span class="brand-icon"><i class="fa-solid fa-book-open-reader"></i></span>
+        <span class="brand-name">Mag<em>Vault</em></span>
+      </div>
+      <p>Your premium digital magazine destination. Read anytime, anywhere, on any device.</p>
+      <div class="footer-socials">
+        <a href="#"><i class="fa-brands fa-facebook-f"></i></a>
+        <a href="#"><i class="fa-brands fa-twitter"></i></a>
+        <a href="#"><i class="fa-brands fa-instagram"></i></a>
+        <a href="#"><i class="fa-brands fa-linkedin-in"></i></a>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h4>Platform</h4>
+      <ul>
+        <li><a href="index.php?page=magazines">Browse Magazines</a></li>
+        <li><a href="index.php?page=plans">Pricing Plans</a></li>
+        <li><a href="index.php?page=register">Create Account</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Support</h4>
+      <ul>
+        <li><a href="index.php?page=contact">Contact Us</a></li>
+        <li><a href="#">FAQs</a></li>
+        <li><a href="#">Help Center</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <ul>
+        <li><a href="#">Privacy Policy</a></li>
+        <li><a href="#">Terms of Service</a></li>
+        <li><a href="#">Refund Policy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>&copy; <?= date('Y') ?> <?= SITE_NAME ?>. All rights reserved. Built with <i class="fa-solid fa-heart" style="color:#e53e3e"></i> in India.</p>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>
